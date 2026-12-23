@@ -7,7 +7,7 @@ import numpy as np
 from scipy.integrate import IntegrationWarning, quad
 from scipy.special import gamma
 
-from .theory import f_lens
+from .theory import f_d
 
 # The tolerances requested below are at the level of rounding error; quad then reports that it cannot
 # certify them, although the results agree with the closed forms and with each other to ~1e-12.
@@ -31,8 +31,15 @@ def _sphere_inner(alpha, R, dl, k):
 def sphere_lens(k, R, dl):
     """Volume of B(p,R) n B(q,R) on the unit sphere S^k, d(p,q) = dl."""
     points = [R - dl] if R > dl else None
-    return quad(lambda a: np.sin(a) ** (k - 1) * _sphere_inner(a, R, dl, k), 0, R,
-                points=points, limit=400, epsabs=1e-15, epsrel=1e-12)[0]
+    return quad(
+        lambda a: np.sin(a) ** (k - 1) * _sphere_inner(a, R, dl, k),
+        0,
+        R,
+        points=points,
+        limit=400,
+        epsabs=1e-15,
+        epsrel=1e-12,
+    )[0]
 
 
 def sphere_ball(k, R):
@@ -42,6 +49,7 @@ def sphere_ball(k, R):
 
 def hyperbolic_lens(R, dl):
     """Area of B(p,R) n B(q,R) in H^2, d(p,q) = dl."""
+
     def inner(a):
         if a <= 0:
             return 0.0
@@ -62,8 +70,15 @@ def _cap(R):
 
 def s2xr_lens_ratio_R(r, dl):
     """S^2 x R, edge along the line: slices at height s are caps of radius sqrt(r^2 - max(s^2,(s-dl)^2))."""
-    lens = quad(lambda s: _cap(np.sqrt(max(r * r - max(s * s, (s - dl) ** 2), 0))), dl - r, r,
-                points=[dl / 2], limit=400, epsabs=1e-15, epsrel=1e-12)[0]
+    lens = quad(
+        lambda s: _cap(np.sqrt(max(r * r - max(s * s, (s - dl) ** 2), 0))),
+        dl - r,
+        r,
+        points=[dl / 2],
+        limit=400,
+        epsabs=1e-15,
+        epsrel=1e-12,
+    )[0]
     ball = quad(lambda s: _cap(np.sqrt(max(r * r - s * s, 0))), -r, r, limit=400, epsabs=1e-15, epsrel=1e-12)[0]
     return lens / ball
 
@@ -71,8 +86,10 @@ def s2xr_lens_ratio_R(r, dl):
 def s2xr_lens_ratio_S(r, dl):
     """S^2 x R, edge along the sphere: slices at height s are spherical lenses of radius sqrt(r^2 - s^2)."""
     s_max = np.sqrt(r * r - dl * dl / 4)
-    lens = 2 * quad(lambda s: sphere_lens(2, np.sqrt(r * r - s * s), dl), 0, s_max,
-                    limit=200, epsabs=1e-14, epsrel=1e-10)[0]
+    lens = (
+        2
+        * quad(lambda s: sphere_lens(2, np.sqrt(r * r - s * s), dl), 0, s_max, limit=200, epsabs=1e-14, epsrel=1e-10)[0]
+    )
     ball = 2 * quad(lambda s: _cap(np.sqrt(r * r - s * s)), 0, r, limit=400, epsabs=1e-15, epsrel=1e-12)[0]
     return lens / ball
 
@@ -106,4 +123,4 @@ def clustering_probability(surface, r):
 
 def flat_clustering(d):
     """The flat value 3 f_d(1) / 2 (Lemma S11.1)."""
-    return 1.5 * float(f_lens(d, 1.0))
+    return 1.5 * float(f_d(d, 1.0))

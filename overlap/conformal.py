@@ -10,7 +10,7 @@ known tangent. Areas use Green's formula with a radial potential: for any centre
 since div(Phi(x) (x - O)) = exp(2 phi(x)). The boundary of a lens consists of two arcs of circles, whose end
 points (the corners of the lens) are found by Newton's method; the integrals over the arcs and over s use
 Gauss-Legendre quadrature, and those over full circles the trapezoidal rule. For phi = 0 and for the round
-sphere phi = log(2 / (1 + |x|^2)) the results agree with the closed forms to about 1e-14 (bflib.selftest).
+sphere phi = log(2 / (1 + |x|^2)) the results agree with the closed forms to about 1e-14 (checked in experiments.antipodal).
 """
 
 import numpy as np
@@ -34,10 +34,11 @@ class ConformalMetric:
         for k in range(2):
             e = np.zeros(2)
             e[k] = h
-            out[k] = (8 * (self.curvature(x + e) - self.curvature(x - e))
-                      - (self.curvature(x + 2 * e) - self.curvature(x - 2 * e))) / (12 * h)
+            out[k] = (
+                8 * (self.curvature(x + e) - self.curvature(x - e))
+                - (self.curvature(x + 2 * e) - self.curvature(x - 2 * e))
+            ) / (12 * h)
         return out
-
 
     def curvature_second_derivative(self, x, v, h=1e-3):
         """d^2/ds^2 K(x + s v) at s = 0 by central differences of order 4 (for the predictions only)."""
@@ -53,8 +54,12 @@ def _diag(values):
     return out
 
 
-FLAT = ConformalMetric(lambda x: np.zeros(np.shape(x)[:-1]), lambda x: np.zeros(np.shape(x)),
-                       lambda x: np.zeros(np.shape(x)[:-1] + (2, 2)), "flat")
+FLAT = ConformalMetric(
+    lambda x: np.zeros(np.shape(x)[:-1]),
+    lambda x: np.zeros(np.shape(x)),
+    lambda x: np.zeros(np.shape(x)[:-1] + (2, 2)),
+    "flat",
+)
 
 
 def _sphere_phi(x):
@@ -105,8 +110,13 @@ def _rhs(metric, state):
     acc = -2 * gv[:, None] * v + vv[:, None] * g
     HJ = np.einsum("mij,mj->mi", H, J)
     gW, vW = (g * W).sum(1), (v * W).sum(1)
-    dacc = (-2 * (HJ * v).sum(1)[:, None] * v + vv[:, None] * HJ
-            - 2 * gW[:, None] * v - 2 * gv[:, None] * W + 2 * vW[:, None] * g)
+    dacc = (
+        -2 * (HJ * v).sum(1)[:, None] * v
+        + vv[:, None] * HJ
+        - 2 * gW[:, None] * v
+        - 2 * gv[:, None] * W
+        + 2 * vW[:, None] * g
+    )
     return np.concatenate([v, acc, W, dacc], axis=1)
 
 
